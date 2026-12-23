@@ -1,3 +1,6 @@
+if not __debug__:
+    raise RuntimeError("Run without -O so the validation assertions execute.")
+
 import pandas as pd
 from features import features
 
