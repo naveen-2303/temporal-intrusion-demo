@@ -11,3 +11,8 @@ __pycache__/
 *.zip
 data/
 models/
+!notebooks/Run.ipynb
+runs/
+*.gz
+*.joblib
+*.xlsx

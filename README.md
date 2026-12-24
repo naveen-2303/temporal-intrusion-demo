@@ -1,6 +1,44 @@
-# Temporal Graph-Based Network Intrusion Prediction
+# Temporal graph intrusion forecasting
 
-This small CPU demo shows how a history of directed connections becomes numeric input to a PyTorch model. It combines two excerpts from my independent research project with fictional events. The research pipeline studies next-window prediction. This demo checks feature extraction and inference mechanics only.
+An offline next-window experiment. The runnable public path uses fictional endpoint IDs, synthetic traffic and a seeded generator. No network access or private data is needed after installation. The research and historical model files remain separate.
+
+## Quick start
+
+Use a new Python 3.12 environment from the repository root.
+
+~~~sh
+python -m venv .venv
+source .venv/bin/activate
+python -m pip install -r requirements-forecast.txt
+python -m forecast --out runs/demo
+python -m unittest discover -s tests -v
+~~~
+
+On Windows use .venv\\Scripts\\activate. Choose a fresh output directory for each run. For a notebook, extract the project in a fresh Colab runtime, change to its root and run notebooks/Run.ipynb. Alternatively upload Temporal-source.zip to /content before running the notebook. Only extract a trusted archive. Restart the runtime if pip replaces already imported packages.
+
+The separate PyTorch example below has additional dependencies. Install requirements.txt as well before running check.py or full unittest discovery.
+
+## From flows to a prediction
+
+1. At the end of a five-minute interval, count flows, distinct senders, recipients and protocols. Collapse ordered endpoint pairs into weighted directed edges. No endpoint IDs enter the estimator.
+2. Calculate 14 graph summaries. Degrees count distinct neighbors. Means use active senders or recipients. High degree starts at 10. Reciprocal fraction excludes self-loops. The ten absolute and ten relative changes use only the previous adjacent window on the same day. Missing history or a zero relative denominator gives zero.
+3. Predict whether any non-BENIGN flow occurs in the following five minutes. Drop examples spanning a gap or midnight. Never use next-window measurements or label columns as predictors. The final window may provide a target without being a training example.
+4. Fit scaled logistic regression and random forests on earlier dates only. Compare traffic, traffic plus graph, traffic plus changes, and all features. Choose a threshold on validation by F1, MCC, precision, then higher threshold. Rank by validation AP, F1 and MCC. Also compare a soft vote of the best member from each family. Evaluate the selected candidate and diagnostic alternatives on later dates. Never use the latter to retune.
+5. Read report.json for splits, config, fingerprint, validation and test metrics. predictions.csv contains test probabilities. alignment.csv links feature times to targets. Keep all outputs private for real data. The always-positive and training-prevalence baselines contextualize class imbalance. Undefined ranking metrics on a one-class test set are null. Synthetic scores are software checks only.
+
+## Bring your own authorized data
+
+Copy configs/demo.json outside the repository. Set source to flows, policy to A (Label) or B (Original Label), and the three inclusive calendar cutoffs in increasing order. Supply a pre-cleaned CSV with Timestamp, Src IP, Dst IP, Protocol and the selected label. Use consistent, timezone-naive ISO timestamps in one local clock. The loader treats each row as a flow and assumes it is available by window close. Resolve duplicate records, asynchronous arrivals and label semantics upstream. This in-memory loader is intended for bounded data. It does not deduplicate or infer missing labels.
+
+~~~sh
+python -m forecast --config /path/to/config.json --input /path/to/flows.csv --out runs/local
+~~~
+
+For an audited feature table choose source windows. Provide window_start, next_window_start, target_next_window, policy and the numeric columns listed by forecast.prepare.GROUPS["combined"]. The loader checks structural constraints. Verify upstream feature timing and target lineage independently. Input tables are trusted research artifacts. This pipeline does not implement packet capture, online enforcement, GNN training or a reproduction of every historical experiment.
+
+## Legacy event-level smoke test
+
+The original small CPU demo shows how a history of directed connections becomes numeric input to a PyTorch model. It combines two excerpts from my independent research project with fictional events. The research pipeline studies next-window prediction. This demo checks feature extraction and inference mechanics only.
 
 ## Reproduce the checks
 
@@ -11,7 +49,7 @@ python3 -m venv .venv
 source .venv/bin/activate
 python -m pip install -r requirements.txt
 python check.py
-python -m unittest -v
+python -m unittest test_demo -v
 ~~~
 
 On Windows with Python 3.12, create the environment with py -3.12 -m venv .venv and use .venv\\Scripts\\python.exe for the installation and test commands.
